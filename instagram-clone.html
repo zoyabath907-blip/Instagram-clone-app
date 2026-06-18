@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--
+  Instagram Clone - Fully Functional Social Media App
+  
+  Creator: Rafiqat Ali, Kashmir
+  Instagram: @rafiqat.khatana
+  YouTube: Soulreaper8-v3c
+  
+  Features:
+  - Photo & Video Upload
+  - Like, Comment, Save Posts
+  - User Profile Customization
+  - Stories, Explore, Activity Feed
+  - All data saved locally with localStorage
+  - Single file, no dependencies
+  
+  License: Free to use and modify
+  Version: 2.0 (Video Support Added)
+  Created: June 2026
+-->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Instagram - Rafiqat Ali, Kashmir</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grand+Hotel&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fff; --text:#262626; --grey:#8e8e8e; --border:#dbdbdb;
+    --blue:#0095f6; --red:#ed4956; --darkblue:#00376b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:#fafafa; color:var(--text); -webkit-tap-highlight-color:transparent;
+  }
+  #app{max-width:470px; margin:0 auto; background:var(--bg); min-height:100vh; position:relative; padding-bottom:50px;}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:50; background:#fff; border-bottom:1px solid var(--border);
+    height:44px; display:flex; align-items:center; justify-content:space-between; padding:0 16px;
+  }
+  .logo{font-family:'Grand Hotel',cursive; font-size:28px; font-weight:400; line-height:28px;}
+  .topbar .icons{display:flex; gap:18px;}
+  .icon-btn{background:none; border:none; cursor:pointer; padding:4px; display:flex; align-items:center;}
+  .icon-btn svg{width:24px; height:24px; stroke:var(--text); fill:none; stroke-width:1.8;}
+
+  /* ---------- Stories ---------- */
+  .stories-bar{display:flex; gap:14px; padding:14px 16px; overflow-x:auto; border-bottom:1px solid var(--border);}
+  .stories-bar::-webkit-scrollbar{display:none;}
+  .story{display:flex; flex-direction:column; align-items:center; gap:4px; flex-shrink:0; width:64px; cursor:pointer;}
+  .story-ring{width:60px; height:60px; border-radius:50%; padding:2px;
+    background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);
+    display:flex; align-items:center; justify-content:center;}
+  .story.seen .story-ring{background:#dbdbdb;}
+  .story-ring img{width:100%; height:100%; border-radius:50%; object-fit:cover; border:2px solid #fff;}
+  .story span{font-size:11px; color:var(--text); max-width:64px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .story.you .story-ring{background:#dbdbdb; position:relative;}
+  .you-badge{position:absolute; bottom:-2px; right:-2px; width:18px; height:18px; background:var(--blue);
+    border:2px solid #fff; border-radius:50%; color:#fff; font-size:13px; display:flex; align-items:center; justify-content:center; font-weight:700;}
+
+  /* ---------- Pages ---------- */
+  .page{display:none;}
+  .page.active{display:block;}
+
+  /* ---------- Post card ---------- */
+  .post{border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:6px;}
+  .post-head{display:flex; align-items:center; justify-content:space-between; padding:10px 12px;}
+  .post-head .left{display:flex; align-items:center; gap:10px;}
+  .post-head img.avatar{width:32px; height:32px; border-radius:50%; object-fit:cover;}
+  .post-head .uname{font-size:13px; font-weight:600;}
+  .post-img-wrap{position:relative; width:100%; aspect-ratio:1/1; background:#000; overflow:hidden;}
+  .post-img-wrap img{width:100%; height:100%; object-fit:cover; display:block;}
+  .heart-pop{position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) scale(0); width:90px; height:90px;
+    pointer-events:none; opacity:0; transition:none;}
+  .heart-pop.show{animation:popHeart .85s ease;}
+  @keyframes popHeart{
+    0%{opacity:0; transform:translate(-50%,-50%) scale(0);}
+    15%{opacity:1; transform:translate(-50%,-50%) scale(1.15);}
+    30%{transform:translate(-50%,-50%) scale(0.95);}
+    80%{opacity:1; transform:translate(-50%,-50%) scale(1);}
+    100%{opacity:0; transform:translate(-50%,-50%) scale(1);}
+  }
+  .actions-row{display:flex; align-items:center; justify-content:space-between; padding:8px 12px 2px;}
+  .actions-row .left-icons{display:flex; gap:14px;}
+  .actions-row svg{width:25px; height:25px; stroke:var(--text); fill:none; stroke-width:1.7;}
+  .actions-row button{background:none; border:none; cursor:pointer; padding:2px;}
+  .liked svg{fill:var(--red); stroke:var(--red);}
+  .saved svg{fill:var(--text);}
+  .likes-line{padding:2px 12px; font-size:13px; font-weight:600;}
+  .caption-line{padding:2px 12px; font-size:13px; line-height:1.4;}
+  .caption-line .uname{font-weight:600; margin-right:5px;}
+  .view-comments{padding:4px 12px; font-size:13px; color:var(--grey); cursor:pointer;}
+  .time-line{padding:4px 12px 6px; font-size:10px; color:var(--grey); text-transform:uppercase; letter-spacing:.2px;}
+
+  /* ---------- Bottom nav ---------- */
+  .bottomnav{
+    position:fixed; bottom:0; left:0; right:0; max-width:470px; margin:0 auto;
+    background:#fff; border-top:1px solid var(--border); height:50px;
+    display:flex; align-items:center; justify-content:space-around; z-index:50;
+  }
+  .bottomnav button{background:none; border:none; cursor:pointer; padding:6px; display:flex; align-items:center; justify-content:center;}
+  .bottomnav svg{width:26px; height:26px; stroke:var(--text); fill:none; stroke-width:1.7;}
+  .bottomnav .navavatar{width:26px; height:26px; border-radius:50%; object-fit:cover; border:1.5px solid transparent;}
+  .bottomnav button.active svg{stroke:var(--text); fill:var(--text);}
+  .bottomnav button.active .navavatar{border-color:var(--text);}
+
+  /* ---------- Search / explore grid ---------- */
+  .explore-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:3px; padding:3px;}
+  .explore-grid img{width:100%; aspect-ratio:1/1; object-fit:cover; cursor:pointer;}
+
+  /* ---------- Profile page ---------- */
+  .profile-head{padding:20px 16px 8px; display:flex; gap:24px; align-items:center;}
+  .profile-head img.pavatar{width:80px; height:80px; border-radius:50%; object-fit:cover; cursor:pointer;}
+  .profile-stats{display:flex; gap:24px; font-size:14px;}
+  .profile-stats div{text-align:center;}
+  .profile-stats b{display:block; font-size:16px;}
+  .profile-info{padding:0 16px;}
+  .profile-info .name{font-weight:600; font-size:14px; margin-bottom:2px;}
+  .profile-info .bio{font-size:13px; white-space:pre-line; color:var(--text);}
+  .edit-btn{display:block; width:calc(100% - 32px); margin:12px 16px; padding:7px; background:#fafafa;
+    border:1px solid var(--border); border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;}
+  .grid-tabs{display:flex; border-top:1px solid var(--border); margin-top:10px;}
+  .grid-tabs button{flex:1; padding:10px; background:none; border:none; border-top:1px solid transparent; cursor:pointer; opacity:.4;}
+  .grid-tabs button.active{opacity:1; border-top-color:var(--text);}
+  .grid-tabs svg{width:22px; height:22px; stroke:var(--text); fill:none; stroke-width:1.6;}
+  .profile-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:3px; padding:3px;}
+  .profile-grid img{width:100%; aspect-ratio:1/1; object-fit:cover; cursor:pointer;}
+  .empty-grid{text-align:center; padding:50px 30px; color:var(--grey); font-size:14px;}
+
+  /* ---------- Activity page ---------- */
+  .activity-item{display:flex; align-items:center; gap:12px; padding:10px 14px;}
+  .activity-item img{width:44px; height:44px; border-radius:50%; object-fit:cover;}
+  .activity-item .txt{font-size:13px; line-height:1.3;}
+  .activity-item .txt b{font-weight:600;}
+  .activity-item .txt span.time{color:var(--grey); display:block; font-size:11px; margin-top:1px;}
+  .page-title{padding:14px 16px; font-size:18px; font-weight:700; border-bottom:1px solid var(--border);}
+
+  /* ---------- Modals ---------- */
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:100; display:none; align-items:flex-end; justify-content:center;}
+  .overlay.active{display:flex;}
+  .sheet{background:#fff; width:100%; max-width:470px; border-radius:16px 16px 0 0; max-height:80vh; display:flex; flex-direction:column;}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--border); position:relative;}
+  .sheet-head .title{font-weight:700; font-size:15px; flex:1; text-align:center;}
+  .sheet-head button{background:none; border:none; font-size:14px; cursor:pointer; position:absolute;}
+  .sheet-head .closebtn{left:14px; color:var(--text);}
+  .sheet-head .sharebtn{right:14px; color:var(--blue); font-weight:600;}
+  .sheet-head .sharebtn:disabled{color:#b2dffc;}
+
+  .comments-list{overflow-y:auto; flex:1; padding:10px 14px;}
+  .comment-row{display:flex; gap:10px; padding:8px 0;}
+  .comment-row img{width:30px; height:30px; border-radius:50%; object-fit:cover; flex-shrink:0;}
+  .comment-row .ctxt{font-size:13px; line-height:1.4;}
+  .comment-row .ctxt b{font-weight:600; margin-right:5px;}
+  .comment-input-row{display:flex; align-items:center; gap:8px; padding:10px 14px; border-top:1px solid var(--border);}
+  .comment-input-row img{width:28px; height:28px; border-radius:50%; object-fit:cover;}
+  .comment-input-row input{flex:1; border:none; outline:none; font-size:14px; padding:8px 0;}
+  .comment-input-row button{background:none; border:none; color:var(--blue); font-weight:600; font-size:14px; cursor:pointer;}
+  .comment-input-row button:disabled{color:#b2dffc;}
+
+  .newpost-body{padding:16px; text-align:center;}
+  .newpost-preview{width:100%; max-height:300px; border-radius:8px; overflow:hidden; margin-bottom:12px; background:#fafafa;}
+  .newpost-preview img{width:100%; max-height:300px; object-fit:cover;}
+  .caption-box{width:100%; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:14px; font-family:inherit; resize:none; min-height:70px;}
+  .pick-btn{display:inline-block; margin:30px 0; padding:10px 22px; background:var(--blue); color:#fff; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; border:none;}
+
+  /* Edit profile sheet */
+  .edit-field{padding:10px 16px;}
+  .edit-field label{font-size:12px; color:var(--grey); display:block; margin-bottom:4px;}
+  .edit-field input, .edit-field textarea{width:100%; border:1px solid var(--border); border-radius:8px; padding:9px; font-size:14px; font-family:inherit;}
+  .edit-field textarea{resize:none; min-height:60px;}
+  .change-photo{display:block; text-align:center; color:var(--blue); font-weight:600; font-size:13px; padding:14px; cursor:pointer;}
+
+  /* Story viewer */
+  .story-viewer{position:fixed; inset:0; background:#000; z-index:200; display:none; flex-direction:column;}
+  .story-viewer.active{display:flex;}
+  .story-progress{display:flex; gap:4px; padding:8px 8px 0;}
+  .story-progress .bar{flex:1; height:2px; background:rgba(255,255,255,.35); border-radius:2px; overflow:hidden;}
+  .story-progress .bar i{display:block; height:100%; width:0%; background:#fff;}
+  .story-progress .bar i.done{width:100%;}
+  .story-progress .bar i.playing{animation-name:growBar; animation-timing-function:linear; animation-fill-mode:forwards;}
+  @keyframes growBar{from{width:0%;}to{width:100%;}}
+  .story-viewer-head{display:flex; align-items:center; gap:10px; padding:10px 12px; color:#fff;}
+  .story-viewer-head img{width:32px; height:32px; border-radius:50%; object-fit:cover;}
+  .story-viewer-head .sv-name{font-size:13px; font-weight:600;}
+  .story-viewer-head .sv-close{margin-left:auto; background:none; border:none; color:#fff; font-size:22px; cursor:pointer;}
+  .story-viewer-img{flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden;}
+  .story-viewer-img img{max-width:100%; max-height:100%; object-fit:contain;}
+
+  .toast{position:fixed; bottom:64px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.85); color:#fff;
+    padding:10px 18px; border-radius:8px; font-size:13px; z-index:300; opacity:0; transition:opacity .25s; pointer-events:none;}
+  .toast.show{opacity:1;}
+
+  input[type=file]{display:none;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="logo">Instagram</div>
+    <div class="icons">
+      <button class="icon-btn" id="activityShortcut"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="icon-btn"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+
+  <!-- HOME PAGE -->
+  <section class="page active" id="page-home">
+    <div class="stories-bar" id="storiesBar"></div>
+    <main id="feed"></main>
+  </section>
+
+  <!-- SEARCH PAGE -->
+  <section class="page" id="page-search">
+    <div class="page-title">Search</div>
+    <div class="explore-grid" id="exploreGrid"></div>
+  </section>
+
+  <!-- ACTIVITY PAGE -->
+  <section class="page" id="page-activity">
+    <div class="page-title">Notifications</div>
+    <div id="activityList"></div>
+  </section>
+
+  <!-- PROFILE PAGE -->
+  <section class="page" id="page-profile">
+    <div class="page-title" id="profileHeaderName">Profile</div>
+    <div class="profile-head">
+      <img class="pavatar" id="profileAvatar" src="" alt="avatar">
+      <div class="profile-stats">
+        <div><b id="statPosts">0</b>posts</div>
+        <div><b id="statFollowers">128</b>followers</div>
+        <div><b id="statFollowing">94</b>following</div>
+      </div>
+    </div>
+    <div class="profile-info">
+      <div class="name" id="profileFullName"></div>
+      <div class="bio" id="profileBio"></div>
+    </div>
+    <button class="edit-btn" id="editProfileBtn">Edit profile</button>
+    <div class="grid-tabs">
+      <button class="active"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+    </div>
+    <div class="profile-grid" id="profileGrid"></div>
+    <div style="padding: 40px 16px 20px; text-align: center; font-size: 12px; color: var(--grey); border-top: 1px solid var(--border); margin-top: 20px;">
+      <div style="margin-bottom: 8px;">📱 <strong>Instagram Clone v2.0</strong></div>
+      <div>Created by <strong>Rafiqat Ali, Kashmir</strong></div>
+      <div style="margin-top: 6px; font-size: 11px;">
+        <a href="https://instagram.com/rafiqat.khatana" style="color: var(--blue); text-decoration: none;">@rafiqat.khatana</a> | 
+        <a href="https://youtube.com/@Soulreaper8-v3c" style="color: var(--blue); text-decoration: none;">YouTube</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottomnav">
+    <button class="navbtn active" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5 10v10h14V10" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="navbtn" data-tab="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg></button>
+    <button class="navbtn" id="addBtn"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8" stroke-linecap="round"/></svg></button>
+    <button class="navbtn" data-tab="activity"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="navbtn" data-tab="profile"><img class="navavatar" id="navAvatar" src=""></button>
+  </nav>
+</div>
+
+<!-- COMMENTS MODAL -->
+<div class="overlay" id="commentsOverlay">
+  <div class="sheet" style="height:70vh;">
+    <div class="sheet-head"><button class="closebtn" data-close="commentsOverlay">Close</button><div class="title">Comments</div></div>
+    <div class="comments-list" id="commentsList"></div>
+    <div class="comment-input-row">
+      <img id="commentMyAvatar" src="">
+      <input id="commentInput" type="text" placeholder="Add a comment...">
+      <button id="commentPostBtn" disabled>Post</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW POST MODAL -->
+<div class="overlay" id="newPostOverlay">
+  <div class="sheet" style="height:auto; border-radius:16px; margin:auto;">
+    <div class="sheet-head"><button class="closebtn" data-close="newPostOverlay">Cancel</button><div class="title">New post</div><button class="sharebtn" id="shareBtn" disabled>Share</button></div>
+    <div class="newpost-body" id="newPostBody">
+      <label class="pick-btn" id="pickPhotoBtn">Select photo</label>
+    </div>
+  </div>
+  <input type="file" id="filePicker" accept="image/*,video/*" style="display:none">
+</div>
+
+<!-- EDIT PROFILE MODAL -->
+<div class="overlay" id="editProfileOverlay">
+  <div class="sheet" style="height:auto; border-radius:16px; margin:auto;">
+    <div class="sheet-head"><button class="closebtn" data-close="editProfileOverlay">Cancel</button><div class="title">Edit profile</div><button class="sharebtn" id="saveProfileBtn">Done</button></div>
+    <label class="change-photo" id="changePhotoBtn">Change profile photo</label>
+    <input type="file" id="avatarPicker" accept="image/*">
+    <div class="edit-field"><label>Name</label><input id="editName" type="text"></div>
+    <div class="edit-field"><label>Bio</label><textarea id="editBio"></textarea></div>
+  </div>
+</div>
+
+<!-- STORY VIEWER -->
+<div class="story-viewer" id="storyViewer">
+  <div class="story-progress" id="storyProgress"></div>
+  <div class="story-viewer-head">
+    <img id="svAvatar" src=""><div class="sv-name" id="svName"></div>
+    <button class="sv-close" id="svClose">&times;</button>
+  </div>
+  <div class="story-viewer-img"><img id="svImg" src=""></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var STORE_KEY = "ig_clone_state_v1";
+
+  function seedState(){
+    return {
+      profile:{
+        username:"rafiqat.khatana",
+        name:"Rafiqat Ali",
+        bio:"AI developer 🤖\nBuilding chatbots & apps\n📺 YouTube: Soulreaper8-v3c",
+        avatar:"https://i.pravatar.cc/300?img=58"
+      },
+      followers:128, following:94,
+      posts:[
+        {id:"m1", mine:true, username:"rafiqat.khatana", avatar:"https://i.pravatar.cc/300?img=58",
+          image:"https://picsum.photos/seed/rk-code/700/700", caption:"New AI chatbot build in progress ⚡",
+          likes:214, likedByMe:false, saved:false, time:"2 DAYS AGO",
+          comments:[{user:"devfan22",text:"This looks clean 🔥"}]},
+        {id:"m2", mine:true, username:"rafiqat.khatana", avatar:"https://i.pravatar.cc/300?img=58",
+          image:"https://picsum.photos/seed/rk-setup/700/700", caption:"Late night coding setup 💻",
+          likes:189, likedByMe:false, saved:false, time:"5 DAYS AGO",
+          comments:[]},
+        {id:"m3", mine:true, username:"rafiqat.khatana", avatar:"https://i.pravatar.cc/300?img=58",
+          image:"https://picsum.photos/seed/rk-kashmir/700/700", caption:"Home, Kashmir 🏞️",
+          likes:341, likedByMe:false, saved:false, time:"1 WEEK AGO",
+          comments:[{user:"travel.soul",text:"Beautiful view!"},{user:"amaan.k",text:"Mashallah 😍"}]},
+
+        {id:"o1", mine:false, username:"travel_diaries", avatar:"https://i.pravatar.cc/300?img=12",
+          image:"https://picsum.photos/seed/travel1/700/700", caption:"Sunrise over the valley 🌄",
+          likes:1842, likedByMe:false, saved:false, time:"3 HOURS AGO",
+          comments:[{user:"mira.lens",text:"Stunning colors!"},{user:"jay_walks",text:"Where is this?"}]},
+        {id:"o2", mine:false, username:"foodie.world", avatar:"https://i.pravatar.cc/300?img=33",
+          image:"https://picsum.photos/seed/food1/700/700", caption:"Homemade biryani night 🍛🔥",
+          likes:932, likedByMe:false, saved:false, time:"6 HOURS AGO",
+          comments:[{user:"spice_queen",text:"Recipe pls!"}]},
+        {id:"o3", mine:false, username:"natureshots", avatar:"https://i.pravatar.cc/300?img=45",
+          image:"https://picsum.photos/seed/nature1/700/700", caption:"Lost in the woods 🌲",
+          likes:2310, likedByMe:false, saved:false, time:"1 DAY AGO",
+          comments:[]},
+        {id:"o4", mine:false, username:"city.lights", avatar:"https://i.pravatar.cc/300?img=22",
+          image:"https://picsum.photos/seed/city1/700/700", caption:"Night drive through downtown 🌃",
+          likes:765, likedByMe:false, saved:false, time:"2 DAYS AGO",
+          comments:[{user:"noor.q",text:"Love this shot"}]}
+      ],
+      storiesSeen:[]
+    };
+  }
+
+  var demoStoryUsers = [
+    {id:"s1", name:"travel_diaries", avatar:"https://i.pravatar.cc/300?img=12", img:"https://picsum.photos/seed/story1/720/1280"},
+    {id:"s2", name:"foodie.world", avatar:"https://i.pravatar.cc/300?img=33", img:"https://picsum.photos/seed/story2/720/1280"},
+    {id:"s3", name:"natureshots", avatar:"https://i.pravatar.cc/300?img=45", img:"https://picsum.photos/seed/story3/720/1280"},
+    {id:"s4", name:"city.lights", avatar:"https://i.pravatar.cc/300?img=22", img:"https://picsum.photos/seed/story4/720/1280"},
+    {id:"s5", name:"amaan.k", avatar:"https://i.pravatar.cc/300?img=15", img:"https://picsum.photos/seed/story5/720/1280"},
+    {id:"s6", name:"mira.lens", avatar:"https://i.pravatar.cc/300?img=29", img:"https://picsum.photos/seed/story6/720/1280"}
+  ];
+
+  var state = load();
+  function load(){
+    try{
+      var raw = localStorage.getItem(STORE_KEY);
+      if(raw) return JSON.parse(raw);
+    }catch(e){}
+    var s = seedState();
+    persist(s);
+    return s;
+  }
+  function persist(s){
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(s)); }catch(e){ console.warn("Storage full or unavailable", e); }
+  }
+  function save(){ persist(state); }
+
+  function $(id){ return document.getElementById(id); }
+  function fmt(n){
+    if(n>=1000) return (n/1000).toFixed(n%1000===0?0:1)+"k";
+    return n;
+  }
+  function showToast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    setTimeout(function(){ t.classList.remove("show"); }, 1800);
+  }
+  function escapeHtml(s){
+    var d = document.createElement("div"); d.textContent = s; return d.innerHTML;
+  }
+
+  /* ---------------- RENDER: STORIES ---------------- */
+  function renderStories(){
+    var bar = $("storiesBar");
+    var html = '<div class="story you" id="yourStory"><div class="story-ring"><img src="'+state.profile.avatar+'"><span class="you-badge">+</span></div><span>Your story</span></div>';
+    demoStoryUsers.forEach(function(u){
+      var seen = state.storiesSeen.indexOf(u.id) > -1;
+      html += '<div class="story'+(seen?' seen':'')+'" data-story="'+u.id+'"><div class="story-ring"><img src="'+u.avatar+'"></div><span>'+escapeHtml(u.name)+'</span></div>';
+    });
+    bar.innerHTML = html;
+  }
+
+  /* ---------------- RENDER: FEED ---------------- */
+  var heartSVG = '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var commentSVG = '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L4 20l1.2-4.7A8.4 8.4 0 1 1 21 11.5z" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var sendSVG = '<svg viewBox="0 0 24 24"><path d="M21 3 11 13M21 3l-7 18-4-8-8-4 19-6z" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var bookmarkSVG = '<svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4V4z" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var moreSVG = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>';
+
+  function postHTML(p){
+    var likeText = p.likes>0 ? fmt(p.likes)+" likes" : "Be the first to like this";
+    var commentsLink = p.comments.length>0 ? '<div class="view-comments" data-comments="'+p.id+'">View all '+p.comments.length+' comments</div>' : '';
+    var isVideo = p.fileType && p.fileType.startsWith("video/");
+    var mediaHTML = isVideo ? 
+      '<video src="'+p.image+'" controls style="width:100%; height:100%; object-fit:cover;"></video>' :
+      '<img src="'+p.image+'">';
+    return (
+      '<div class="post" data-post="'+p.id+'">'+
+        '<div class="post-head"><div class="left"><img class="avatar" src="'+p.avatar+'"><span class="uname">'+escapeHtml(p.username)+'</span></div>'+moreSVG+'</div>'+
+        '<div class="post-img-wrap" data-dbl="'+p.id+'">'+mediaHTML+'<svg class="heart-pop" id="pop-'+p.id+'" viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-7.5-4.6-10-9.3C.4 8 2 4.5 5.4 3.6 8 2.9 10.4 4.3 12 7c1.6-2.7 4-4.1 6.6-3.4C22 4.5 23.6 8 22 11.7 19.5 16.4 12 21 12 21z"/></svg></div>'+
+        '<div class="actions-row"><div class="left-icons">'+
+          '<button class="likebtn'+(p.likedByMe?' liked':'')+'" data-like="'+p.id+'">'+heartSVG+'</button>'+
+          '<button data-comment="'+p.id+'">'+commentSVG+'</button>'+
+          '<button data-share="'+p.id+'">'+sendSVG+'</button>'+
+        '</div><button class="savebtn'+(p.saved?' saved':'')+'" data-save="'+p.id+'">'+bookmarkSVG+'</button></div>'+
+        '<div class="likes-line">'+likeText+'</div>'+
+        '<div class="caption-line"><span class="uname">'+escapeHtml(p.username)+'</span>'+escapeHtml(p.caption)+'</div>'+
+        commentsLink+
+        '<div class="time-line">'+p.time+'</div>'+
+      '</div>'
+    );
+  }
+
+  function renderFeed(){
+    var others = state.posts.filter(function(p){ return !p.mine; });
+    $("feed").innerHTML = others.map(postHTML).join("");
+  }
+
+  function findPost(id){
+    for(var i=0;i<state.posts.length;i++){ if(state.posts[i].id===id) return state.posts[i]; }
+    return null;
+  }
+
+  function toggleLike(id, forceLikeOnly){
+    var p = findPost(id); if(!p) return;
+    if(forceLikeOnly && p.likedByMe) return;
+    if(p.likedByMe){ p.likedByMe=false; p.likes--; } else { p.likedByMe=true; p.likes++; }
+    save(); renderFeed(); renderProfileGrid();
+  }
+  function toggleSave(id){
+    var p = findPost(id); if(!p) return;
+    p.saved = !p.saved; save(); renderFeed();
+  }
+
+  document.addEventListener("click", function(e){
+    var likeBtn = e.target.closest("[data-like]");
+    if(likeBtn){ toggleLike(likeBtn.getAttribute("data-like")); return; }
+    var saveBtn = e.target.closest("[data-save]");
+    if(saveBtn){ toggleSave(saveBtn.getAttribute("data-save")); return; }
+    var shareBtn = e.target.closest("[data-share]");
+    if(shareBtn){ showToast("Link copied to clipboard"); return; }
+    var commentTrig = e.target.closest("[data-comment]") || e.target.closest("[data-comments]");
+    if(commentTrig){
+      var pid = commentTrig.getAttribute("data-comment") || commentTrig.getAttribute("data-comments");
+      openComments(pid); return;
+    }
+    var imgWrap = e.target.closest("[data-dbl]");
+    if(imgWrap){ /* handled by dblclick separately */ }
+  });
+
+  document.addEventListener("dblclick", function(e){
+    var wrap = e.target.closest("[data-dbl]");
+    if(!wrap) return;
+    var id = wrap.getAttribute("data-dbl");
+    var wasLiked = findPost(id).likedByMe;
+    if(!wasLiked) toggleLike(id);
+    var pop = $("pop-"+id);
+    if(pop){ pop.classList.remove("show"); void pop.offsetWidth; pop.classList.add("show"); }
+  });
+
+  /* ---------------- COMMENTS MODAL ---------------- */
+  var activeCommentPostId = null;
+  function openComments(id){
+    activeCommentPostId = id;
+    var p = findPost(id); if(!p) return;
+    renderComments();
+    $("commentMyAvatar").src = state.profile.avatar;
+    $("commentInput").value = "";
+    $("commentPostBtn").disabled = true;
+    openOverlay("commentsOverlay");
+  }
+  function renderComments(){
+    var p = findPost(activeCommentPostId); if(!p) return;
+    var list = $("commentsList");
+    if(p.comments.length===0){ list.innerHTML = '<div style="text-align:center;color:#8e8e8e;padding:30px 0;font-size:13px;">No comments yet.</div>'; return; }
+    list.innerHTML = p.comments.map(function(c){
+      return '<div class="comment-row"><img src="https://i.pravatar.cc/100?u='+encodeURIComponent(c.user)+'"><div class="ctxt"><b>'+escapeHtml(c.user)+'</b>'+escapeHtml(c.text)+'</div></div>';
+    }).join("");
+  }
+  $("commentInput").addEventListener("input", function(){
+    $("commentPostBtn").disabled = this.value.trim().length===0;
+  });
+  $("commentPostBtn").addEventListener("click", function(){
+    var txt = $("commentInput").value.trim(); if(!txt) return;
+    var p = findPost(activeCommentPostId); if(!p) return;
+    p.comments.push({user:state.profile.username, text:txt});
+    save(); renderComments(); renderFeed();
+    $("commentInput").value=""; $("commentPostBtn").disabled = true;
+  });
+
+  /* ---------------- OVERLAYS ---------------- */
+  function openOverlay(id){ $(id).classList.add("active"); }
+  function closeOverlay(id){ $(id).classList.remove("active"); }
+  document.addEventListener("click", function(e){
+    var c = e.target.closest("[data-close]");
+    if(c){ closeOverlay(c.getAttribute("data-close")); }
+    if(e.target.classList.contains("overlay")){ e.target.classList.remove("active"); }
+  });
+
+  /* ---------------- BOTTOM NAV / TABS ---------------- */
+  var navButtons = document.querySelectorAll(".navbtn");
+  function setTab(tab){
+    document.querySelectorAll(".page").forEach(function(pg){ pg.classList.remove("active"); });
+    $("page-"+tab).classList.add("active");
+    navButtons.forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-tab")===tab);
+    });
+    if(tab==="profile") renderProfile();
+    if(tab==="search") renderExplore();
+    if(tab==="activity") renderActivity();
+  }
+  navButtons.forEach(function(b){
+    var tab = b.getAttribute("data-tab");
+    if(tab) b.addEventListener("click", function(){ setTab(tab); });
+  });
+
+  /* ---------------- EXPLORE / SEARCH ---------------- */
+  function renderExplore(){
+    var imgs = state.posts.map(function(p){return p.image;});
+    var extra = ["https://picsum.photos/seed/ex1/500/500","https://picsum.photos/seed/ex2/500/500","https://picsum.photos/seed/ex3/500/500","https://picsum.photos/seed/ex4/500/500","https://picsum.photos/seed/ex5/500/500","https://picsum.photos/seed/ex6/500/500"];
+    var all = imgs.concat(extra);
+    $("exploreGrid").innerHTML = all.map(function(src){ return '<img src="'+src+'">'; }).join("");
+  }
+
+  /* ---------------- ACTIVITY ---------------- */
+  function renderActivity(){
+    var items = [
+      {a:"https://i.pravatar.cc/300?img=12", t:"travel_diaries liked your photo.", time:"2h"},
+      {a:"https://i.pravatar.cc/300?img=33", t:"foodie.world started following you.", time:"5h"},
+      {a:"https://i.pravatar.cc/300?img=45", t:"natureshots commented: \"Amazing!\"", time:"1d"},
+      {a:"https://i.pravatar.cc/300?img=22", t:"city.lights liked your photo.", time:"2d"}
+    ];
+    $("activityList").innerHTML = items.map(function(it){
+      var parts = it.t.split(" ");
+      var uname = parts[0]; var rest = it.t.slice(uname.length);
+      return '<div class="activity-item"><img src="'+it.a+'"><div class="txt"><b>'+escapeHtml(uname)+'</b>'+escapeHtml(rest)+'<span class="time">'+it.time+' ago</span></div></div>';
+    }).join("");
+  }
+
+  /* ---------------- PROFILE ---------------- */
+  function renderProfile(){
+    $("profileHeaderName").textContent = state.profile.username;
+    $("profileAvatar").src = state.profile.avatar;
+    $("navAvatar").src = state.profile.avatar;
+    $("profileFullName").textContent = state.profile.name;
+    $("profileBio").textContent = state.profile.bio;
+    $("statFollowers").textContent = fmt(state.followers);
+    $("statFollowing").textContent = fmt(state.following);
+    renderProfileGrid();
+  }
+  function renderProfileGrid(){
+    var mine = state.posts.filter(function(p){ return p.mine; });
+    $("statPosts").textContent = mine.length;
+    var grid = $("profileGrid");
+    if(mine.length===0){ grid.innerHTML = '<div class="empty-grid">No posts yet. Tap + to share your first photo.</div>'; return; }
+    grid.innerHTML = mine.map(function(p){ return '<img src="'+p.image+'" data-comment="'+p.id+'">'; }).join("");
+  }
+
+  /* ---------------- STORIES VIEWER ---------------- */
+  var storyTimer = null, storyIndex = 0;
+  document.addEventListener("click", function(e){
+    var st = e.target.closest("[data-story]");
+    if(st){ openStory(st.getAttribute("data-story")); return; }
+    if(e.target.closest("#yourStory")){ showToast("You don't have any stories yet"); }
+  });
+  function openStory(id){
+    storyIndex = demoStoryUsers.findIndex(function(u){return u.id===id;});
+    if(storyIndex<0) return;
+    playStory();
+    $("storyViewer").classList.add("active");
+  }
+  function playStory(){
+    var u = demoStoryUsers[storyIndex];
+    if(!u){ closeStoryViewer(); return; }
+    if(state.storiesSeen.indexOf(u.id)===-1){ state.storiesSeen.push(u.id); save(); renderStories(); }
+    $("svAvatar").src = u.avatar; $("svName").textContent = u.name; $("svImg").src = u.img;
+    var prog = $("storyProgress");
+    prog.innerHTML = demoStoryUsers.map(function(_,i){
+      return '<div class="bar"><i style="'+(i<storyIndex?'width:100%;':'')+'" data-idx="'+i+'"></i></div>';
+    }).join("");
+    var bar = prog.querySelector('[data-idx="'+storyIndex+'"]');
+    clearTimeout(storyTimer);
+    requestAnimationFrame(function(){ bar.style.transition="width 4s linear"; bar.style.width="100%"; });
+    storyTimer = setTimeout(function(){ storyIndex++; playStory(); }, 4000);
+  }
+  function closeStoryViewer(){
+    clearTimeout(storyTimer);
+    $("storyViewer").classList.remove("active");
+  }
+  $("svClose").addEventListener("click", closeStoryViewer);
+  $("storyViewer").addEventListener("click", function(e){
+    if(e.target.id==="storyViewer" || e.target.id==="svImg"){
+      var rect = $("storyViewer").getBoundingClientRect();
+      var x = e.clientX - rect.left;
+      clearTimeout(storyTimer);
+      if(x < rect.width/2){ storyIndex = Math.max(0, storyIndex-1); } else { storyIndex++; }
+      playStory();
+    }
+  });
+
+  /* ---------------- NEW POST FLOW ---------------- */
+  var pendingImage = null;
+  var pendingFileType = null;
+  $("addBtn").addEventListener("click", function(){
+    pendingImage = null;
+    pendingFileType = null;
+    $("newPostBody").innerHTML = '<label class="pick-btn" id="pickPhotoBtn2">Select photo</label>';
+    $("shareBtn").disabled = true;
+    openOverlay("newPostOverlay");
+  });
+  
+  // Event delegation for pick photo button
+  $("newPostBody").addEventListener("click", function(e){
+    if(e.target.id === "pickPhotoBtn2" || e.target.closest("#pickPhotoBtn2")){
+      $("filePicker").click();
+    }
+  });
+  $("filePicker").addEventListener("change", function(e){
+    var file = e.target.files[0]; if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      pendingImage = ev.target.result;
+      pendingFileType = file.type;
+      var isVideo = file.type.startsWith("video/");
+      var previewHTML = isVideo ?
+        '<div class="newpost-preview"><video src="'+pendingImage+'" controls style="width:100%; max-height:300px; object-fit:cover; border-radius:8px;"></video></div>' :
+        '<div class="newpost-preview"><img src="'+pendingImage+'"></div>';
+      $("newPostBody").innerHTML = previewHTML +
+        '<textarea class="caption-box" id="captionBox" placeholder="Write a caption..."></textarea>';
+      $("shareBtn").disabled = false;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+  $("shareBtn").addEventListener("click", function(){
+    if(!pendingImage) return;
+    var captionEl = $("captionBox");
+    var caption = captionEl ? captionEl.value.trim() : "";
+    var newPost = {
+      id:"p"+Date.now(), mine:true, username:state.profile.username, avatar:state.profile.avatar,
+      image:pendingImage, fileType:pendingFileType, caption:caption, likes:0, likedByMe:false, saved:false,
+      time:"JUST NOW", comments:[]
+    };
+    state.posts.unshift(newPost);
+    save();
+    closeOverlay("newPostOverlay");
+    pendingImage = null;
+    pendingFileType = null;
+    renderProfileGrid();
+    setTab("profile");
+    showToast("Post shared!");
+  });
+
+  /* ---------------- EDIT PROFILE ---------------- */
+  $("editProfileBtn").addEventListener("click", function(){
+    $("editName").value = state.profile.name;
+    $("editBio").value = state.profile.bio;
+    openOverlay("editProfileOverlay");
+  });
+  $("changePhotoBtn").addEventListener("click", function(){ $("avatarPicker").click(); });
+  var pendingAvatar = null;
+  $("avatarPicker").addEventListener("change", function(e){
+    var file = e.target.files[0]; if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      pendingAvatar = ev.target.result;
+      $("changePhotoBtn").textContent = "Photo selected ✓";
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+  $("saveProfileBtn").addEventListener("click", function(){
+    state.profile.name = $("editName").value.trim() || state.profile.name;
+    state.profile.bio = $("editBio").value;
+    if(pendingAvatar){
+      state.profile.avatar = pendingAvatar;
+      state.posts.forEach(function(p){ if(p.mine) p.avatar = pendingAvatar; });
+      pendingAvatar = null;
+      $("changePhotoBtn").textContent = "Change profile photo";
+    }
+    save();
+    closeOverlay("editProfileOverlay");
+    renderProfile(); renderFeed(); renderStories();
+    showToast("Profile updated");
+  });
+
+  $("activityShortcut").addEventListener("click", function(){ setTab("activity"); });
+
+  /* ---------------- INIT ---------------- */
+  renderStories();
+  renderFeed();
+  $("navAvatar").src = state.profile.avatar;
+})();
+</script>
+</body>
+</html>
